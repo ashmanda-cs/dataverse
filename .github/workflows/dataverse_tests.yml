@@ -168,7 +168,7 @@ jobs:
   consumer-tests:
     name: SDK and SPA compatibility pilot
     needs: build
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[consumer-ci]'))
+    if: github.repository == 'ashmanda-cs/dataverse' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.title, '[consumer-ci]')))
     runs-on: ubuntu-latest
     timeout-minutes: 65
     permissions:
