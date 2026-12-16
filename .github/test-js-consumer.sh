@@ -17,6 +17,23 @@ case "$suite" in
     npm run build --workspace packages/design-system
     cd dev-env
     cp .env.example .env
+    # Fetch the historical Keycloak Dockerfile's pinned dependencies outside BuildKit
+    # so transient Maven Central responses can be retried before the image build.
+    keycloak_dockerfile=keycloak/Dockerfile
+    jdbc_version=23.8.0.25.04
+    grep -Fxq "ARG ORACLE_JDBC_VERSION=$jdbc_version" "$keycloak_dockerfile"
+    maven_central=https://repo.maven.apache.org/maven2/com/oracle/database
+    curl --fail --silent --show-error --retry 5 --max-time 60 \
+      --output keycloak/ojdbc11.jar "$maven_central/jdbc/ojdbc11/$jdbc_version/ojdbc11-$jdbc_version.jar"
+    curl --fail --silent --show-error --retry 5 --max-time 60 \
+      --output keycloak/orai18n.jar "$maven_central/nls/orai18n/$jdbc_version/orai18n-$jdbc_version.jar"
+    sha256sum --check <<'CHECKSUMS'
+756663c916f64e94659c197768f5c7a29706bc0fd4274dfdf88f474885516d06  keycloak/ojdbc11.jar
+6d2b69f7409bb93ac9bd7b213db73e5644eb5f796dba1523f008148f23835769  keycloak/orai18n.jar
+CHECKSUMS
+    sed -i -E 's@^ADD (--chown=keycloak:keycloak) https://repo1\.maven\.org/[^ ]+ (/opt/keycloak/providers/(ojdbc11|orai18n)\.jar)$@COPY \1 \3.jar \2@' "$keycloak_dockerfile"
+    grep -Fxq 'COPY --chown=keycloak:keycloak ojdbc11.jar /opt/keycloak/providers/ojdbc11.jar' "$keycloak_dockerfile"
+    grep -Fxq 'COPY --chown=keycloak:keycloak orai18n.jar /opt/keycloak/providers/orai18n.jar' "$keycloak_dockerfile"
     export DATAVERSE_IMAGE_TAG=unstable DATAVERSE_BOOTSTRAP_TIMEOUT=10m
     echo '127.0.0.1 s3.localhost' | sudo tee -a /etc/hosts
     # Reuse the Linux node_modules installed with the SPA lockfile on this runner.
