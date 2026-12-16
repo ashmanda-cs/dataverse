@@ -94,7 +94,7 @@ public class SendFeedbackAPI extends AbstractApiBean {
             Feedback feedback = FeedbackUtil.gatherFeedback(feedbackTarget, dataverseSession, messageSubject, userMessage, systemAddress, userEmail, baseUrl, installationBrandName, supportTeamName, SendFeedbackDialog.ccSupport(feedbackTarget));
             jab.add(feedback.toLimitedJsonObjectBuilder());
             mailService.sendMail(feedback.getFromEmail(), feedback.getToEmail(), feedback.getCcEmail(), feedback.getSubject(), feedback.getBody());
-            return ok(jab);
+            return ok(feedback.toLimitedJsonObjectBuilder());
         } catch (WrappedResponse resp) {
             return resp.getResponse();
         } catch (JsonException je) {
